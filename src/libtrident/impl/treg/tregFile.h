@@ -19,8 +19,14 @@ namespace Trd::Consts::Treg {
     */
     inline constexpr u32 VALUE_MAXSIZE = (64 * 1024);
 };
+/*classes like Value are 'user' friendly high level representation that is parsed down into
+something like ValueRecord which is the representation that is stored to the disk and
+should not be modified manually.
 
+Probably should move those functions around, why are they all in tregFile ? 
+*/
 namespace Trd {
+    constexpr bool isInputSequenceValid(std::string_view sv);
     namespace RegFlags {
         enum Flag : u16 {
             Clear = 0
@@ -186,13 +192,13 @@ namespace Trd {
 
       public:
         Trd::Impl::TregValAccess permissions{};
-        //decimal numbers are represented as a string
+        //decimal numbers are represented as a string because of the rounding inaccuracy
         using Payload = std::variant<i8, i16, i32, i64, u8, u16, u32, u64, std::string,
                                      std::vector<std::byte>>; //add later
 
-        explicit Value(std::string_view name, TregValueDatatype dtype, Payload payload) {
+        explicit Value(std::string name, TregValueDatatype dtype, Payload payload) {
             //check key name length size
-            setName(name);
+            setName(std::move(name));
             type = dtype;
             //check if payload variant size is valid
             setPayload(payload);
@@ -201,13 +207,15 @@ namespace Trd {
         std::string_view getName() const {
             return attributeName;
         }
-        void setName(std::string_view name) {
+        void setName(std::string name) {
 
             //check key name length size
             [[unlikely]]
             if (name.length() > Consts::Treg::KEYNAME_MAXLEN)
                 throw std::runtime_error("Name exceeded max char limit");
-            attributeName = name;
+            if (!isInputSequenceValid(name))
+                throw std::runtime_error("Only [A-Za-z0-9_-]+ sequence is allowed");
+            attributeName = std::move(name);
         }
         TregValueDatatype getValueDataType() const {
             return type;
@@ -285,7 +293,11 @@ namespace Trd {
 
     class Entry {
       public:
-        explicit Entry(std::string name) : name(std::move(name)) {};
+        explicit Entry(std::string name) {
+            if (!isInputSequenceValid(name))
+                throw std::runtime_error("Only [A-Za-z0-9_-]+ sequence is allowed");
+            this->name = std::move(name);
+        };
 
         std::string_view getName() const {
             return name;
@@ -326,7 +338,11 @@ namespace Trd {
 
     class Key {
       public:
-        explicit Key(std::string name) : key(std::move(name)) {};
+        explicit Key(std::string name) {
+            if (!isInputSequenceValid(name))
+                throw std::runtime_error("Only [A-Za-z0-9_-]+ sequence is allowed");
+            key = std::move(name);
+        };
         std::string_view getName() const {
             return key;
         }
@@ -368,4 +384,14 @@ namespace Trd {
             return true;
         return false;
     };
+    constexpr bool isInputCharValid(char c) {
+        return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
+            c == '-' || c == '_';
+    }
+    //checks if input is [A-Za-z0-9_-]+
+    //for this small use case its much better than regex and it is constexpr
+    constexpr bool isInputSequenceValid(std::string_view sv) {
+        return !sv.empty() && std::ranges::all_of(sv, isInputCharValid) &&
+            sv.length() < Consts::Treg::KEYNAME_MAXLEN;
+    }
 };

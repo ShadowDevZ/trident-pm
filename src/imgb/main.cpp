@@ -154,21 +154,21 @@ int main(void) {
     //this is only testing interface, actual end user interface will feature registry path
     // like usage without the details. TODO ALSO CHECK CHARSET emojis and special symbols arent allowed
     Entry v1("ClassInfo");
-    v1.createValue(Value::dataU32("first value", UINT32_MAX));
-    v1.createValue(Value::dataSoffset("second value", 3232));
+    v1.createValue(Value::dataU32("first_value", UINT32_MAX));
+    v1.createValue(Value::dataSoffset("second_value", 3232));
     Key k1("DTBL");
     k1.addEntry((v1));
 
     Key k2("STBL");
     Entry v2("MANIFEST");
-    v2.createValue(Value::dataString("random value", "(((((((DATA)))))))"));
+    v2.createValue(Value::dataString("random_value", "(((((((DATA)))))))"));
     std::array<std::byte, 3> binData = {std::byte{1}, std::byte{2}, std::byte{3}};
 
     v2.updateValue(Value::dataBinData("manifest", binData));
     // v2.deleteAttr("random attr");
     k2.addEntry(v2);
 
-    Key kRoot("@ROOT");
+    Key kRoot("ROOT");
     k1.addChild(k2);
     kRoot.addChild(k1);
     // kRoot.addChild(k2);

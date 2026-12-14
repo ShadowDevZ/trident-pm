@@ -269,7 +269,7 @@ std::optional<const char*> Value::DatatypeAsString(TregValueDatatype vd) {
 void Key::printTree(const Key& k, const std::string& prefix, bool isRoot) {
     if (isRoot) {
         auto name = k.getName();
-        dbgprintf("\x1B[36m%.*s\n\x1B[0m", static_cast<int>(name.size()), name.data());
+        dbgprintf("\x1B[36m@%.*s\n\x1B[0m", static_cast<int>(name.size()), name.data());
     }
     struct DirPrintList {
         std::string_view name;
